@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PetCare+</title>
+    <link rel="stylesheet" href="assets/css/styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Roboto:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <video
+      id="heroVideo"
+      class="background-video"
+      src="assets/video/123.mp4"
+      autoplay
+      muted
+      playsinline
+    ></video>
+    <div class="overlay"></div>
+
+    <header class="top-bar">
+      <div class="logo" aria-label="PetCare+ logo">
+        <span class="logo-dot">•</span>
+      </div>
+      <nav class="auth-links" aria-label="Authentication">
+        <a href="#" class="button ghost">Log in</a>
+        <a href="#" class="button primary">Sign up</a>
+      </nav>
+    </header>
+
+    <main class="hero" aria-labelledby="hero-heading">
+      <section class="hero-card">
+        <h1 id="hero-heading">PetCare+</h1>
+        <p>With care for those you love</p>
+        <a href="#" class="button primary large">Sign up</a>
+      </section>
+    </main>
+
+    <footer class="bottom-bar" aria-label="Additional information">
+      <span>information</span>
+    </footer>
+
+    <script src="assets/js/video-loop.js" defer></script>
+  </body>
+</html>
