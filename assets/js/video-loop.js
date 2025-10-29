@@ -1,21 +1,43 @@
 const video = document.getElementById('heroVideo');
-let isReversing = false;
-let reverseFrame;
 
-const reverseStep = () => {
+let isReversing = false;
+let lastFrameTime = null;
+let reverseFrameRequest = null;
+
+const cancelReverse = () => {
+  if (reverseFrameRequest) {
+    cancelAnimationFrame(reverseFrameRequest);
+    reverseFrameRequest = null;
+  }
+};
+
+const reverseStep = (timestamp) => {
   if (!isReversing) {
     return;
   }
 
-  if (video.currentTime <= 0.03) {
-    video.currentTime = 0;
-    isReversing = false;
-    video.play();
+  if (lastFrameTime === null) {
+    lastFrameTime = timestamp;
+    reverseFrameRequest = requestAnimationFrame(reverseStep);
     return;
   }
 
-  video.currentTime = Math.max(0, video.currentTime - 0.033);
-  reverseFrame = requestAnimationFrame(reverseStep);
+  const deltaSeconds = (timestamp - lastFrameTime) / 1000;
+  lastFrameTime = timestamp;
+
+  if (video.currentTime <= deltaSeconds) {
+    video.currentTime = 0;
+    isReversing = false;
+    lastFrameTime = null;
+    cancelReverse();
+    video.play().catch(() => {
+      /* Autoplay might be blocked; user interaction required */
+    });
+    return;
+  }
+
+  video.currentTime = Math.max(0, video.currentTime - deltaSeconds);
+  reverseFrameRequest = requestAnimationFrame(reverseStep);
 };
 
 const startReverse = () => {
@@ -24,9 +46,10 @@ const startReverse = () => {
   }
 
   isReversing = true;
+  lastFrameTime = null;
   video.pause();
-  cancelAnimationFrame(reverseFrame);
-  reverseFrame = requestAnimationFrame(reverseStep);
+  cancelReverse();
+  reverseFrameRequest = requestAnimationFrame(reverseStep);
 };
 
 if (video) {
@@ -40,9 +63,11 @@ if (video) {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !isReversing) {
-      video.pause();
-    } else if (!document.hidden && !isReversing) {
+    if (document.hidden) {
+      if (!isReversing) {
+        video.pause();
+      }
+    } else if (!isReversing && video.paused) {
       video.play().catch(() => {
         /* Autoplay might be blocked */
       });
