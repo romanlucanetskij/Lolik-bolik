@@ -5,70 +5,87 @@ const Direction = {
   REVERSE: -1,
 };
 
+const SPEED = 1; // playback speed multiplier
 let direction = Direction.FORWARD;
-let switching = false;
+let rafId = null;
+let lastTimestamp = null;
 
-const ensurePlayback = () => {
-  if (!video) return;
-
-  video.play().catch(() => {
-    /* Autoplay might be blocked; user interaction required */
-  });
+const stopLoop = () => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
 };
 
-const setDirection = (nextDirection) => {
-  if (!video) return;
-
-  direction = nextDirection;
-  switching = true;
-
-  if (direction === Direction.FORWARD && video.currentTime <= 0.05) {
-    video.currentTime = 0;
-  } else if (direction === Direction.REVERSE && video.duration) {
-    if (video.currentTime >= video.duration - 0.05) {
-      video.currentTime = Math.max(video.duration - 0.001, 0);
-    }
+const step = (timestamp) => {
+  if (!video || !video.duration) {
+    lastTimestamp = timestamp;
+    rafId = requestAnimationFrame(step);
+    return;
   }
 
-  video.playbackRate = direction;
-  ensurePlayback();
+  if (lastTimestamp === null) {
+    lastTimestamp = timestamp;
+    rafId = requestAnimationFrame(step);
+    return;
+  }
 
-  // Allow timeupdate to run before another switch
-  setTimeout(() => {
-    switching = false;
-  }, 0);
+  const deltaSeconds = (timestamp - lastTimestamp) / 1000;
+  lastTimestamp = timestamp;
+
+  const duration = video.duration;
+  let nextTime = video.currentTime + deltaSeconds * direction * SPEED;
+
+  if (nextTime >= duration) {
+    const overflow = nextTime - duration;
+    direction = Direction.REVERSE;
+    nextTime = duration - overflow;
+  } else if (nextTime <= 0) {
+    const overflow = -nextTime;
+    direction = Direction.FORWARD;
+    nextTime = overflow;
+  }
+
+  nextTime = Math.min(Math.max(nextTime, 0), duration);
+
+  if (Math.abs(nextTime - video.currentTime) > 0.0001) {
+    video.currentTime = nextTime;
+  }
+
+  rafId = requestAnimationFrame(step);
+};
+
+const startLoop = () => {
+  if (!video) return;
+
+  stopLoop();
+  video.pause();
+  lastTimestamp = null;
+  rafId = requestAnimationFrame(step);
 };
 
 if (video) {
   video.addEventListener('loadedmetadata', () => {
+    direction = Direction.FORWARD;
     video.currentTime = 0;
-    setDirection(Direction.FORWARD);
+    startLoop();
   });
 
-  video.addEventListener('timeupdate', () => {
-    if (!video.duration || switching) {
-      return;
-    }
-
-    const nearStart = video.currentTime <= 0.05;
-    const nearEnd = video.currentTime >= video.duration - 0.05;
-
-    if (direction === Direction.FORWARD && nearEnd) {
-      setDirection(Direction.REVERSE);
-    } else if (direction === Direction.REVERSE && nearStart) {
-      setDirection(Direction.FORWARD);
-    }
-  });
+  if (video.readyState >= 1) {
+    direction = Direction.FORWARD;
+    video.currentTime = 0;
+    startLoop();
+  }
 
   document.addEventListener('visibilitychange', () => {
-    if (!video) return;
-
     if (document.hidden) {
-      video.pause();
-      return;
+      stopLoop();
+      lastTimestamp = null;
+    } else if (video.readyState >= 1 && rafId === null) {
+      lastTimestamp = null;
+      rafId = requestAnimationFrame(step);
     }
-
-    video.playbackRate = direction;
-    ensurePlayback();
   });
+
+  window.addEventListener('beforeunload', stopLoop);
 }
