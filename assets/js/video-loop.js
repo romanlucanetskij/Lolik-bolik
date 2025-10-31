@@ -1,51 +1,38 @@
 const video = document.getElementById('heroVideo');
-let isReversing = false;
-let reverseFrame;
-
-const reverseStep = () => {
-  if (!isReversing) {
-    return;
-  }
-
-  if (video.currentTime <= 0.03) {
-    video.currentTime = 0;
-    isReversing = false;
-    video.play();
-    return;
-  }
-
-  video.currentTime = Math.max(0, video.currentTime - 0.033);
-  reverseFrame = requestAnimationFrame(reverseStep);
-};
-
-const startReverse = () => {
-  if (isReversing) {
-    return;
-  }
-
-  isReversing = true;
-  video.pause();
-  cancelAnimationFrame(reverseFrame);
-  reverseFrame = requestAnimationFrame(reverseStep);
-};
+const LOOP_DURATION = 5;
 
 if (video) {
-  video.addEventListener('ended', startReverse);
-
-  video.addEventListener('loadedmetadata', () => {
-    video.currentTime = 0;
+  const playVideo = () => {
     video.play().catch(() => {
       /* Autoplay might be blocked; user interaction required */
     });
+  };
+
+  const restartVideo = () => {
+    video.currentTime = 0;
+    playVideo();
+  };
+
+  video.loop = false;
+
+  video.addEventListener('loadedmetadata', () => {
+    video.currentTime = 0;
+    playVideo();
   });
 
+  video.addEventListener('timeupdate', () => {
+    if (video.currentTime >= LOOP_DURATION) {
+      restartVideo();
+    }
+  });
+
+  video.addEventListener('ended', restartVideo);
+
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !isReversing) {
+    if (document.hidden) {
       video.pause();
-    } else if (!document.hidden && !isReversing) {
-      video.play().catch(() => {
-        /* Autoplay might be blocked */
-      });
+    } else if (video.paused) {
+      playVideo();
     }
   });
 }
